@@ -49,7 +49,7 @@ function makeBrowserLesson(content: string, title: string): Lesson {
   const scenes: Scene[] = [{
     id: crypto.randomUUID(),
     title: "Topic ka introduction",
-    narration: `Namaste! Aaj hum \${title} ko samjhenge. Tumhare diye hue notes ko chhote parts mein arrange kiya gaya hai. Har scene mein content padho, key points samjho aur zarurat par pause karke doubt poochho.`,
+    narration: `Namaste! Aaj hum ${title} ko samjhenge. Tumhare diye hue notes ko chhote parts mein arrange kiya gaya hai. Har scene mein content padho, key points samjho aur zarurat par pause karke doubt poochho.`,
     visual_type: "concept",
     bullets: ["Topic ka overview dekho", "Har scene ka content dhyan se padho", "Important terms ko note karo"],
     key_terms: [title, "Introduction"],
@@ -65,8 +65,8 @@ function makeBrowserLesson(content: string, title: string): Lesson {
       .slice(0, 5);
     scenes.push({
       id: crypto.randomUUID(),
-      title: `Study point \${index + 1}`,
-      narration: `Is part ko dhyan se samjho: \${chunk}. Is information ko apne words mein explain karne ki koshish karo. Agar koi term clear nahi hai, use Guru se poochho.`,
+      title: `Study point ${index + 1}`,
+      narration: `Is part ko dhyan se samjho: ${chunk}. Is information ko apne words mein explain karne ki koshish karo. Agar koi term clear nahi hai, use Guru se poochho.`,
       visual_type: "steps",
       bullets: bullets.length ? bullets : [chunk],
       key_terms: [...new Set(terms)].slice(0, 6),
@@ -77,7 +77,7 @@ function makeBrowserLesson(content: string, title: string): Lesson {
   scenes.push({
     id: crypto.randomUUID(),
     title: "Quick revision",
-    narration: `Chalo \${title} ka recap karte hain. Har study point ko ek baar phir dekho. Ab bina notes dekhe topic ko apne words mein samjhaane ki practice karo.`,
+    narration: `Chalo ${title} ka recap karte hain. Har study point ko ek baar phir dekho. Ab bina notes dekhe topic ko apne words mein samjhaane ki practice karo.`,
     visual_type: "recap",
     bullets: ["Definitions revise karo", "Saare study points recall karo", "Khud se examples banao"],
     key_terms: ["Revision", "Practice"],
@@ -94,7 +94,7 @@ function browserDoubt(question: string, lesson: Lesson, sceneId: string): DoubtR
   const relevant = candidates.filter((item) => terms.some((term) => item.toLowerCase().includes(term)));
   const context = relevant.length ? relevant : scene.bullets;
   return {
-    answer: `Tumhara question: “\${question}”\n\nIs scene se related information:\n• \${context.join("\n• ")}\n\nYe browser-only mode ka context-based answer hai, full AI reasoning nahi. Detailed explanation aur examples ke liye desktop app mein local Ollama engine chalao.`,
+    answer: `Tumhara question: “${question}”\n\nIs scene se related information:\n• ${context.join("\n• ")}\n\nYe browser-only mode ka context-based answer hai, full AI reasoning nahi. Detailed explanation aur examples ke liye desktop app mein local Ollama engine chalao.`,
     related_scene_title: scene.title,
     provider: "browser context fallback"
   };
