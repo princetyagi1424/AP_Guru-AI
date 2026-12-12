@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, BrainCircuit, ChevronLeft, ChevronRight, CircleHelp, Cpu, GraduationCap, Headphones, LoaderCircle, MessageCircle, Pause, Play, Plus, RotateCcw, Send, Sparkles, Volume2, Wifi, WifiOff } from "lucide-react";
 import { api } from "./api";
 import type { Lesson } from "./types";
@@ -19,6 +19,8 @@ export default function App() {
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
   const [model, setModel] = useState("offline fallback");
+  const playingRef = useRef(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const [saved, setSaved] = useState<SavedLesson[]>(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]") as SavedLesson[]; }
     catch { return []; }
@@ -26,7 +28,7 @@ export default function App() {
 
   const scene = lesson?.scenes[sceneIndex];
   const progress = lesson ? Math.round(((sceneIndex + 1) / lesson.scenes.length) * 100) : 0;
-  const wordCount = useMemo(() => content.trim() ? content.trim().split(/\\s+/).length : 0, [content]);
+  const wordCount = useMemo(() => content.trim() ? content.trim().split(/\s+/).length : 0, [content]);
 
   useEffect(() => {
     api.models().then((data) => { setConnected(true); setModel(data.ollama_available ? data.model : "offline fallback"); })
@@ -38,28 +40,30 @@ export default function App() {
   // Speech completion advances the lesson. The timer is only a fallback on systems
   // without Web Speech support, so a scene can never advance twice.
   useEffect(() => {
-    if (!playing || !scene || "speechSynthesis" in window) return;
-    const timer = window.setTimeout(() => {
-      if (sceneIndex < (lesson?.scenes.length || 1) - 1) setSceneIndex((i) => i + 1);
-      else setPlaying(false);
-    }, Math.max(12, scene.estimated_seconds) * 1000);
-    return () => window.clearTimeout(timer);
-  }, [playing, sceneIndex, scene, lesson]);
-
-  useEffect(() => {
-    if (!playing || !scene || !("speechSynthesis" in window)) return;
+    if (!scene || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(scene.narration);
     utterance.lang = "hi-IN";
     utterance.rate = 0.94;
     utterance.onend = () => {
+      if (!playingRef.current) return;
       if (sceneIndex < (lesson?.scenes.length || 1) - 1) setSceneIndex((i) => i + 1);
-      else setPlaying(false);
+      else { playingRef.current = false; setPlaying(false); }
     };
-    utterance.onerror = () => setPlaying(false);
-    window.speechSynthesis.speak(utterance);
-    return () => window.speechSynthesis.cancel();
-  }, [playing, sceneIndex, lesson]);
+    utterance.onerror = () => { playingRef.current = false; setPlaying(false); };
+    utteranceRef.current = utterance;
+    if (playingRef.current) window.speechSynthesis.speak(utterance);
+    return () => { window.speechSynthesis.cancel(); utteranceRef.current = null; };
+  }, [sceneIndex, lesson]);
+
+  useEffect(() => {
+    if (!playing || !scene || "speechSynthesis" in window) return;
+    const timer = window.setTimeout(() => {
+      if (sceneIndex < (lesson?.scenes.length || 1) - 1) setSceneIndex((i) => i + 1);
+      else { playingRef.current = false; setPlaying(false); }
+    }, Math.max(12, scene.estimated_seconds) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [playing, sceneIndex, scene, lesson]);
 
   async function generate() {
     if (content.trim().length < 30) { setError("Kam se kam 30 characters ka syllabus ya summary paste karo."); return; }
@@ -74,7 +78,9 @@ export default function App() {
 
   async function ask() {
     if (!lesson || !scene || !question.trim()) return;
-    setPlaying(false); setAsking(true); setError("");
+    playingRef.current = false; setPlaying(false);
+    if ("speechSynthesis" in window) window.speechSynthesis.pause();
+    setAsking(true); setError("");
     try {
       const result = await api.askDoubt(question.trim(), lesson, scene.id);
       setAnswer(result.answer); setQuestion("");
@@ -82,13 +88,26 @@ export default function App() {
     finally { setAsking(false); }
   }
 
-  function togglePlay() { if (lesson) setPlaying((value) => !value); }
+  function togglePlay() {
+    if (!lesson) return;
+    if (playingRef.current) {
+      playingRef.current = false; setPlaying(false);
+      if ("speechSynthesis" in window) window.speechSynthesis.pause();
+    } else {
+      playingRef.current = true; setPlaying(true);
+      if ("speechSynthesis" in window && utteranceRef.current) {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        else if (!window.speechSynthesis.speaking) window.speechSynthesis.speak(utteranceRef.current);
+      }
+    }
+  }
   function changeScene(index: number) {
-    setPlaying(false); setSceneIndex(index); setAnswer("");
+    playingRef.current = false; setPlaying(false); setSceneIndex(index); setAnswer("");
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
   function openSaved(item: SavedLesson) { setLesson(item.lesson); changeScene(0); setError(""); }
   function reset() {
-    setLesson(null); setSceneIndex(0); setPlaying(false); setAnswer(""); setError("");
+    playingRef.current = false; setLesson(null); setSceneIndex(0); setPlaying(false); setAnswer(""); setError("");
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
