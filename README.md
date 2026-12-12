@@ -1,69 +1,66 @@
 # AP Guru AI
 
-Offline-first Windows desktop learning studio. Paste notes or a syllabus and teach it live in Hindi using synchronized lesson scenes, visual cards, browser speech, and contextual AI doubts.
+Offline-first Windows desktop learning studio. Paste notes or a syllabus and teach it live in Hindi using synchronized lesson scenes, visual cards, and contextual AI doubts.
 
 ## Current milestone
 
-- React + TypeScript desktop-ready UI.
-- Real-time scene player (no MP4 rendering).
+- React + TypeScript desktop UI with a Tauri 2 wrapper.
+- Real-time scene player (no pre-rendered MP4).
 - FastAPI local backend with lesson planning and contextual doubt endpoints.
-- Ollama integration with a deterministic offline fallback.
-- Local-only storage for lesson content and history.
-- Tauri 2 desktop wrapper scaffold.
+- Ollama integration with a rule-based offline fallback.
+- Local-only lesson history in browser storage.
+- Hindi speech through the Windows/WebView speech synthesis voice when installed.
 
 ## Requirements
 
 - Windows 10/11
 - Node.js 20+
 - Python 3.11+
-- Rust toolchain (only to build the Tauri desktop app)
-- Ollama (optional, for model-backed Hindi explanations)
+- Rust toolchain and Microsoft C++ Build Tools (to build the Tauri desktop app)
+- Ollama (optional; recommended for stronger AI lesson scripts and doubts)
 
-## Run in development
+## Quick start
 
-Terminal 1 — local AI backend:
-
-```powershell
-cd backend
-py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --host 127.0.0.1 --port 8765 --reload
-```
-
-Terminal 2 — frontend:
+1. Clone this repository.
+2. Run PowerShell as a normal user and execute:
 
 ```powershell
-cd frontend
-npm install
-npm run dev
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\start-dev.ps1
 ```
 
-Open the Vite URL. The frontend defaults to `http://127.0.0.1:8765` for the local API.
+This opens the local FastAPI service and Vite UI in separate terminals. Open the displayed local Vite URL.
 
-Desktop wrapper:
+## Run the desktop shell
+
+After dependencies are installed, open a terminal:
 
 ```powershell
 cd frontend
 npm run tauri:dev
 ```
 
-The backend must be started separately in this milestone. See `docs/DEVELOPMENT.md`.
+The local FastAPI service must also be running. The Tauri shell is scaffolded; automatic backend sidecar packaging is a follow-up milestone.
 
-## Ollama setup
+## Optional local AI model
 
-Install Ollama, then pull a small multilingual model suitable for your GPU:
+Install Ollama, then:
 
 ```powershell
 ollama pull qwen2.5:3b
 ```
 
-Set `AP_GURU_OLLAMA_MODEL=qwen2.5:3b` before starting the backend. Model quality and speed depend on hardware. If Ollama is unavailable, lesson generation uses a local rule-based fallback; this is functional but less capable.
+Set `AP_GURU_OLLAMA_MODEL=qwen2.5:3b` before starting the backend. Model quality and speed depend on hardware. Without Ollama, the app uses a limited rule-based fallback.
 
-## Privacy
+## Privacy and cost
 
-All source text, generated lessons, questions, and history remain in the local browser storage/backend process. The API binds to loopback only. No Supabase, cloud account, telemetry, or paid AI API is required in this local-first desktop build.
+Source text, lesson data, questions, and history remain on this device. The API binds to loopback only. No cloud database, telemetry, paid AI API, or remote model provider is required. Ollama model downloads require an internet connection once; inference runs locally afterward.
 
-## Scope and limitations
+## Current limitations
 
-The player generates and presents lesson scenes live in the UI; it does not export a pre-rendered MP4. Speech uses the device's Hindi-capable browser/OS speech synthesis voice when available. Offline Hindi voice availability varies by Windows installation. A later milestone can bundle an offline TTS engine and package the backend as a Tauri sidecar.
+- Real-time scene presentation is implemented; exporting a pre-rendered MP4 is intentionally not part of this configuration.
+- Hindi speech depends on a Hindi-capable voice installed in Windows/WebView. Voice availability and pronunciation vary by device.
+- PDF/DOCX ingestion, offline bundled TTS, automatic backend startup inside the installer, and richer animated diagrams are planned milestones.
+- The offline fallback structures the supplied text but is less capable than a local LLM.
+
+See `docs/ARCHITECTURE.md` and `docs/DEVELOPMENT.md`.

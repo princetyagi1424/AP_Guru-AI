@@ -1,25 +1,26 @@
 # Development plan
 
-## Milestone 1 — working local MVP scaffold
+## Milestone 1 — local MVP scaffold
 - React + TypeScript desktop UI and Tauri 2 wrapper.
 - FastAPI local service with health, lesson generation, and contextual doubt routes.
 - Ollama adapter with rule-based fallback.
 - Real-time scene player; no pre-rendered MP4.
-- Hindi browser speech synthesis when a Hindi voice is installed.
-- Local browser persistence.
+- Hindi browser speech when a Hindi voice is installed.
+- Local browser persistence and Windows PowerShell development launcher.
 
-## Milestone 2 — complete desktop packaging
+## Milestone 2 — desktop packaging
 - Bundle FastAPI as a Tauri sidecar with PyInstaller.
+- Start and stop the backend with desktop app lifecycle.
 - Add first-run setup wizard and model diagnostics.
 - Store app data in the OS app-data directory.
-- Add offline Hindi TTS with verified model licence and voice availability.
+- Add offline Hindi TTS with verified model licence and voice quality tests.
 - Package Windows NSIS installer.
 
 ## Milestone 3 — richer teaching
 - PDF/DOCX extraction with size limits.
 - Source-to-scene mapping and factual coverage checks.
-- Flowcharts, timelines, equations, code walkthroughs.
-- Better speech synchronization and subtitle timing.
+- Flowcharts, timelines, equations, and code walkthroughs.
+- Word/phrase-level speech synchronization and subtitles.
 
 ## Milestone 4 — learning tools
 - Quizzes, bookmarks, notes, revision mode, and progress.
@@ -31,7 +32,7 @@
 - GPU/RAM-aware model recommendations.
 - Accessibility, keyboard shortcuts, and performance profiling.
 
-## API
+## Local API
 - GET /api/health
 - GET /api/models
 - POST /api/lessons — { content, title?, language? }
