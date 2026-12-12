@@ -31,5 +31,5 @@ jobs:
         working-directory: backend
       - run: python -m compileall app tests
         working-directory: backend
-      - run: pytest -q
+      - run: python -m pytest -q
         working-directory: backend
