@@ -17,14 +17,17 @@ async function loadGenerator(onProgress?: (message: string) => void): Promise<Ge
       const { pipeline, env } = await import("@huggingface/transformers");
       env.allowRemoteModels = true;
       env.allowLocalModels = false;
+      env.useWasmCache = true;
 
       const create = async (device: "webgpu" | "wasm") =>
         await pipeline("text-generation", MODEL_ID, {
           device,
           dtype: "q4",
           progress_callback: (event: { status?: string; file?: string; progress?: number }) => {
-            if (event.status === "progress" && typeof event.progress === "number") {
+            if (event.status === "progress_total" && typeof event.progress === "number") {
               onProgress?.(`Model download: ${Math.round(event.progress)}%`);
+            } else if (event.status === "progress" && typeof event.progress === "number") {
+              onProgress?.(`Downloading model file: ${Math.round(event.progress)}%`);
             } else if (event.status === "initiate") {
               onProgress?.("AI model files download ho rahe hain...");
             } else if (event.status === "done") {
