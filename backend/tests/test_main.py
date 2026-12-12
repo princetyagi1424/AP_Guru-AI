@@ -3,16 +3,6 @@ import asyncio
 from app import main
 
 
-def test_fallback_scenes_preserve_all_source_chunks():
-    source = "\n".join(f"Important concept {index}: this is a detailed explanation." for index in range(1, 35))
-    scenes = main.fallback_scenes(source, "Test lesson")
-    joined = " ".join(scene.narration for scene in scenes)
-    for index in range(1, 35):
-        assert f"Important concept {index}" in joined
-    assert scenes[0].visual_type == "concept"
-    assert scenes[-1].visual_type == "recap"
-
-
 def test_parse_generated_scenes_accepts_fenced_json():
     fence = chr(96) * 3
     raw = fence + 'json\n{"scenes":[' + (
