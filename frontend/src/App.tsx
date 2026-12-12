@@ -57,7 +57,7 @@ export default function App() {
   }, [sceneIndex, lesson]);
 
   useEffect(() => {
-    if (!playing || !scene || "speechSynthesis" in window) return;
+    if (!playing || !scene || typeof window.speechSynthesis !== "undefined") return;
     const timer = window.setTimeout(() => {
       if (sceneIndex < (lesson?.scenes.length || 1) - 1) setSceneIndex((i) => i + 1);
       else { playingRef.current = false; setPlaying(false); }

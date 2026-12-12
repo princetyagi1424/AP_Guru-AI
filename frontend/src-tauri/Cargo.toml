@@ -1,0 +1,12 @@
+[package]
+name = "ap-guru-ai"
+version = "0.1.0"
+description = "Offline-first interactive Hindi learning desktop app"
+authors = ["AP Guru AI"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
