@@ -81,11 +81,11 @@ async def ask_ollama(prompt: str) -> str | None:
 
 
 def fallback_scenes(content: str, title: str) -> list[Scene]:
-    paragraphs = [line.strip(" •\\t-*") for line in content.splitlines() if line.strip()] or [content.strip()]
+    paragraphs = [line.strip(" •\t-*") for line in content.splitlines() if line.strip()] or [content.strip()]
     chunks: list[str] = []
     current = ""
     for paragraph in paragraphs:
-        for sentence in re.split(r"(?<=[.!?।])\\s+", paragraph):
+        for sentence in re.split(r"(?<=[.!?।])\s+", paragraph):
             sentence = sentence.strip()
             if not sentence:
                 continue
@@ -116,7 +116,7 @@ def fallback_scenes(content: str, title: str) -> list[Scene]:
         estimated_seconds=28,
     )]
     for index, chunk in enumerate(chunks, start=1):
-        bullets = [part.strip() for part in re.split(r"(?<=[.!?।])\\s+|;\\s*", chunk) if part.strip()][:5]
+        bullets = [part.strip() for part in re.split(r"(?<=[.!?।])\s+|;\s*", chunk) if part.strip()][:5]
         terms = list(dict.fromkeys(word.strip(".,:;()[]{}") for word in chunk.split() if len(word.strip(".,:;()[]{}")) > 4))[:6]
         scenes.append(Scene(
             title=f"Important point {index}",
@@ -139,8 +139,11 @@ def fallback_scenes(content: str, title: str) -> list[Scene]:
 
 def parse_generated_scenes(raw: str) -> list[Scene]:
     cleaned = raw.strip()
-    if cleaned.startswith("'''"):
-        cleaned = re.sub(r"^'''(?:json)?\\s*|\\s*'''$", "", cleaned, flags=re.IGNORECASE)
+    fence = chr(96) * 3
+    if cleaned.startswith(fence):
+        cleaned = cleaned[len(fence):].strip()
+        if cleaned.endswith(fence):
+            cleaned = cleaned[:-len(fence)].strip()
     data = json.loads(cleaned)
     if not isinstance(data, dict) or not isinstance(data.get("scenes"), list):
         return []
@@ -210,8 +213,8 @@ Rules: Pehle direct answer do, phir simple example do. Agar source mein answer n
     provider = "ollama"
     if not answer:
         answer = (
-            f"Tumhara question: {payload.question}\\n\\nIs scene ka main idea: {scene.narration}\\n\\n"
-            f"Important points: {', '.join(scene.bullets)}.\\n\\n"
+            f"Tumhara question: {payload.question}\n\nIs scene ka main idea: {scene.narration}\n\n"
+            f"Important points: {', '.join(scene.bullets)}.\n\n"
             "Abhi Ollama available nahi hai, isliye ye context-based offline response hai; full AI explanation ke liye configured local model start karo."
         )
         provider = "local fallback"
