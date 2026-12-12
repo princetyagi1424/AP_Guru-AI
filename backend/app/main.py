@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import uuid
 from typing import Literal
 
@@ -78,63 +77,6 @@ async def ask_ollama(prompt: str) -> str | None:
             return result.strip() if isinstance(result, str) and result.strip() else None
     except (httpx.HTTPError, ValueError, AttributeError):
         return None
-
-
-def fallback_scenes(content: str, title: str) -> list[Scene]:
-    paragraphs = [line.strip(" •\t-*") for line in content.splitlines() if line.strip()] or [content.strip()]
-    chunks: list[str] = []
-    current = ""
-    for paragraph in paragraphs:
-        for sentence in re.split(r"(?<=[.!?।])\s+", paragraph):
-            sentence = sentence.strip()
-            if not sentence:
-                continue
-            while len(sentence) > 650:
-                cut = sentence.rfind(" ", 0, 650)
-                cut = cut if cut > 150 else 650
-                part, sentence = sentence[:cut].strip(), sentence[cut:].strip()
-                if current:
-                    chunks.append(current)
-                    current = ""
-                chunks.append(part)
-            if current and len(current) + len(sentence) + 1 > 650:
-                chunks.append(current)
-                current = ""
-            current = f"{current} {sentence}".strip()
-        if current:
-            chunks.append(current)
-            current = ""
-    if not chunks:
-        chunks = [content[:650]]
-
-    scenes = [Scene(
-        title="Aaj ka topic samjhein",
-        narration=f"Namaste! Aaj hum {title} ko step by step samjhenge. Pehle basic idea clear karte hain, phir tumhare notes ke har important point ko dekhenge.",
-        visual_type="concept",
-        bullets=["Topic ka basic meaning samjhein", "Har concept ko chhote parts mein dekhein", "Jahan doubt ho, Guru se poochhein"],
-        key_terms=[title, "Introduction"],
-        estimated_seconds=28,
-    )]
-    for index, chunk in enumerate(chunks, start=1):
-        bullets = [part.strip() for part in re.split(r"(?<=[.!?।])\s+|;\s*", chunk) if part.strip()][:5]
-        terms = list(dict.fromkeys(word.strip(".,:;()[]{}") for word in chunk.split() if len(word.strip(".,:;()[]{}")) > 4))[:6]
-        scenes.append(Scene(
-            title=f"Important point {index}",
-            narration=f"Ab is point ko dhyan se samjho: {chunk}. Iska matlab apne words mein samjhaane ki koshish karo. Agar koi term clear nahi hai, use mark kar lo aur Guru se poochho.",
-            visual_type="steps",
-            bullets=bullets or [chunk],
-            key_terms=terms,
-            estimated_seconds=max(25, min(90, len(chunk.split()) * 2)),
-        ))
-    scenes.append(Scene(
-        title="Quick revision",
-        narration=f"Chalo {title} ka recap karte hain. Saare important points ko ek baar phir dekho aur bina notes dekhe topic ko explain karne ki practice karo.",
-        visual_type="recap",
-        bullets=["Definitions revise karein", "Important points recall karein", "Khud se examples banayein"],
-        key_terms=["Revision", "Practice"],
-        estimated_seconds=25,
-    ))
-    return scenes
 
 
 def parse_generated_scenes(raw: str) -> list[Scene]:
