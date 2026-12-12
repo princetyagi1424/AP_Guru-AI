@@ -36,12 +36,19 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    api.models().then((data) => {
+    const checkEngine = async () => {
+      const data = await api.models();
       if (!active) return;
       setConnected(data.api_available);
       setModel(data.model);
-    });
-    return () => { active = false; };
+    };
+    void checkEngine();
+    const localHost = ["localhost", "127.0.0.1", "tauri.localhost"].includes(window.location.hostname);
+    const timer = localHost ? window.setInterval(() => { void checkEngine(); }, 5000) : undefined;
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -130,7 +137,16 @@ export default function App() {
     playingRef.current = false; setPlaying(false); setSceneIndex(next); setAnswer(""); setError("");
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
-  function openSaved(item: SavedLesson) { setLesson(item.lesson); setSceneIndex(0); setAnswer(""); setError(""); }
+  function openSaved(item: SavedLesson) {
+    playingRef.current = false;
+    setPlaying(false);
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    setLesson(item.lesson);
+    setSceneIndex(0);
+    setAnswer("");
+    setQuestion("");
+    setError("");
+  }
   function reset() {
     playingRef.current = false; setLesson(null); setSceneIndex(0); setPlaying(false); setAnswer(""); setError("");
     setContent(""); setTitle(""); setQuestion("");
