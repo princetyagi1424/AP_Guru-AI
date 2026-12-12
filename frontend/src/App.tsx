@@ -16,6 +16,7 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
+  const [generationStatus, setGenerationStatus] = useState("");
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
   const [connected, setConnected] = useState(false);
@@ -98,12 +99,12 @@ export default function App() {
     setBusy(true); setError(""); setAnswer(""); setPlaying(false); playingRef.current = false;
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
     try {
-      const result = await api.createLesson(content.trim(), title.trim() || "Mera naya lesson");
+      const result = await api.createLesson(content.trim(), title.trim() || "Mera naya lesson", setGenerationStatus);
       if (!result.scenes.length) throw new Error("Lesson mein koi scene nahi mila. Content dobara check karo.");
       setLesson(result); setSceneIndex(0);
       setSaved((items) => [{ id: result.id, title: result.title, lesson: result, savedAt: new Date().toISOString() }, ...items.filter(x => x.id !== result.id)].slice(0, 30));
     } catch (e) { setError(e instanceof Error ? e.message : "Lesson generate nahi ho saka."); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setGenerationStatus(""); }
   }
 
   async function ask() {
@@ -174,7 +175,7 @@ export default function App() {
               <label>Lesson title <span>Optional</span></label><input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Operating System — Deadlock"/>
               <label>Your content <span>{wordCount} words · {content.length.toLocaleString()} / 50,000 characters</span></label><textarea value={content} onChange={e => setContent(e.target.value)} placeholder={"Yahan apna syllabus ya AI-generated summary paste karo...\n\nExample:\nDeadlock is a situation where processes wait indefinitely for resources..."} rows={9}/>
               {error && <div className="error-message">{error}</div>}
-              <button className="primary-button" onClick={generate} disabled={busy || content.trim().length < 30 || content.length > MAX_CONTENT_LENGTH}>{busy ? <><LoaderCircle className="spin" size={17}/> AI model load / lesson prepare ho raha hai...</> : <><Sparkles size={17}/> Create interactive lesson</>}</button>
+              <button className="primary-button" onClick={generate} disabled={busy || content.trim().length < 30 || content.length > MAX_CONTENT_LENGTH}>{busy ? <><LoaderCircle className="spin" size={17}/> {generationStatus || "AI model load / lesson prepare ho raha hai..."}</> : <><Sparkles size={17}/> Create interactive lesson</>}</button>
               <p className="hint">Browser AI model first use par download hoga (internet required). Inference aapke device par hota hai; koi paid API nahi.</p>
             </div>
           </section>
