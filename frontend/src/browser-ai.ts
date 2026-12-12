@@ -82,10 +82,6 @@ function splitIntoTopics(source: string, maxChars = 2600): string[] {
       }
       current = [current, sentence].filter(Boolean).join(" ");
     }
-    if (current) {
-      topics.push(current);
-      current = "";
-    }
   }
   if (current) topics.push(current);
   return topics.filter(Boolean);
