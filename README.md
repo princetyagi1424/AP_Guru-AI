@@ -69,4 +69,4 @@ Set `AP_GURU_OLLAMA_MODEL=qwen2.5:3b` before starting the backend. If Ollama is 
 - Hindi speech depends on a Hindi-capable browser/Windows voice.
 - Exporting a pre-rendered MP4, PDF/DOCX ingestion, bundled offline model files, bundled TTS, and automatic backend sidecar packaging are not included yet.
 
-See `docs/ARCHITECTURE.md` and `docs/DEVELOPMENT.md`.
+See `docs/FREE_AND_PRIVACY.md` for the no-paid-AI and privacy rules, plus `docs/ARCHITECTURE.md` and `docs/DEVELOPMENT.md`.
