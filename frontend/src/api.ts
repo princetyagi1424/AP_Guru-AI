@@ -2,7 +2,8 @@ import type { DoubtResponse, Lesson } from "./types";
 import { askBrowserDoubt, createBrowserLesson } from "./browser-ai";
 
 const IS_LOCAL_APP = typeof window !== "undefined" && ["localhost", "127.0.0.1", "tauri.localhost"].includes(window.location.hostname);
-const API_BASE = import.meta.env.VITE_API_BASE || (IS_LOCAL_APP ? "http://127.0.0.1:8765" : "");
+// Never allow a hosted deployment to route study material to a remote API, even if a VITE_API_BASE variable is accidentally configured. Only the local desktop/dev app may use loopback FastAPI.
+const API_BASE = IS_LOCAL_APP ? (import.meta.env.VITE_API_BASE || "http://127.0.0.1:8765") : "";
 const MAX_CONTENT_LENGTH = 50_000;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
