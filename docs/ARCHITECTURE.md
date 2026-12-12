@@ -16,7 +16,7 @@
 
 Static Vite app -> Transformers.js -> ONNX Qwen2.5-0.5B-Instruct running in the visitor's browser.
 
-The app tries WebGPU and falls back to WASM/CPU. Model files are downloaded from Hugging Face on first use and cached by the browser where possible. No lesson text or doubt question is sent to an AP Guru backend for browser inference.
+The app tries WebGPU and falls back to WASM/CPU. Model files and WASM runtime assets are downloaded from Hugging Face/CDN on first use and cached by the browser where possible. Tauri CSP explicitly permits these model origins and WebAssembly workers/evaluation. No lesson text or doubt question is sent to an AP Guru backend for browser inference.
 
 ### Local desktop development
 
