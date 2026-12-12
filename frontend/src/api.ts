@@ -34,13 +34,14 @@ export const api = {
       };
     }
   },
-  createLesson: async (content: string, title: string) => {
+  createLesson: async (content: string, title: string, onProgress?: (message: string) => void) => {
     if (content.trim().length < 30) throw new Error("Kam se kam 30 characters ka content paste karo.");
     if (content.length > MAX_CONTENT_LENGTH) throw new Error("Content 50,000 characters se chhota rakho.");
 
     const status = await api.models();
     if (status.ollama_available) {
       try {
+        onProgress?.("Local Ollama AI se lesson prepare ho raha hai...");
         return await request<Lesson>("/api/lessons", {
           method: "POST",
           body: JSON.stringify({ content, title, language: "hi" })
@@ -49,7 +50,7 @@ export const api = {
         console.warn("Local Ollama lesson generation failed; switching to browser AI.", error);
       }
     }
-    return createBrowserLesson(content.trim(), title);
+    return createBrowserLesson(content.trim(), title, onProgress);
   },
   askDoubt: async (question: string, lesson: Lesson, sceneId: string) => {
     const status = await api.models();
