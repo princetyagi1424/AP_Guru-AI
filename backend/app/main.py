@@ -144,6 +144,8 @@ def parse_generated_scenes(raw: str) -> list[Scene]:
         cleaned = cleaned[len(fence):].strip()
         if cleaned.endswith(fence):
             cleaned = cleaned[:-len(fence)].strip()
+        if cleaned.lower().startswith("json"):
+            cleaned = cleaned[4:].lstrip()
     data = json.loads(cleaned)
     if not isinstance(data, dict) or not isinstance(data.get("scenes"), list):
         return []
