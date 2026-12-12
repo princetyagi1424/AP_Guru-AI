@@ -4,7 +4,6 @@ import { api } from "./api";
 import type { Lesson } from "./types";
 
 const STORAGE_KEY = "ap-guru-local-lessons";
-
 type SavedLesson = { id: string; title: string; lesson: Lesson; savedAt: string };
 
 export default function App() {
@@ -27,19 +26,19 @@ export default function App() {
 
   const scene = lesson?.scenes[sceneIndex];
   const progress = lesson ? Math.round(((sceneIndex + 1) / lesson.scenes.length) * 100) : 0;
-  const wordCount = useMemo(() => content.trim() ? content.trim().split(/\s+/).length : 0, [content]);
+  const wordCount = useMemo(() => content.trim() ? content.trim().split(/\\s+/).length : 0, [content]);
 
   useEffect(() => {
     api.models().then((data) => { setConnected(true); setModel(data.ollama_available ? data.model : "offline fallback"); })
       .catch(() => { setConnected(false); setModel("API not running"); });
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
-  }, [saved]);
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); }, [saved]);
 
+  // Speech completion advances the lesson. The timer is only a fallback on systems
+  // without Web Speech support, so a scene can never advance twice.
   useEffect(() => {
-    if (!playing || !scene) return;
+    if (!playing || !scene || "speechSynthesis" in window) return;
     const timer = window.setTimeout(() => {
       if (sceneIndex < (lesson?.scenes.length || 1) - 1) setSceneIndex((i) => i + 1);
       else setPlaying(false);
@@ -57,6 +56,7 @@ export default function App() {
       if (sceneIndex < (lesson?.scenes.length || 1) - 1) setSceneIndex((i) => i + 1);
       else setPlaying(false);
     };
+    utterance.onerror = () => setPlaying(false);
     window.speechSynthesis.speak(utterance);
     return () => window.speechSynthesis.cancel();
   }, [playing, sceneIndex, lesson]);
@@ -74,28 +74,22 @@ export default function App() {
 
   async function ask() {
     if (!lesson || !scene || !question.trim()) return;
-    setAsking(true); setError("");
+    setPlaying(false); setAsking(true); setError("");
     try {
       const result = await api.askDoubt(question.trim(), lesson, scene.id);
-      setAnswer(result.answer);
-      setPlaying(false);
+      setAnswer(result.answer); setQuestion("");
     } catch (e) { setError(e instanceof Error ? e.message : "Doubt solve nahi hua."); }
     finally { setAsking(false); }
   }
 
-  function togglePlay() {
-    if (!lesson) return;
-    if (playing) { setPlaying(false); window.speechSynthesis?.pause(); }
-    else { setPlaying(true); window.speechSynthesis?.resume(); }
+  function togglePlay() { if (lesson) setPlaying((value) => !value); }
+  function changeScene(index: number) {
+    setPlaying(false); setSceneIndex(index); setAnswer("");
   }
-
-  function openSaved(item: SavedLesson) {
-    setLesson(item.lesson); setSceneIndex(0); setPlaying(false); setAnswer(""); setError("");
-  }
-
+  function openSaved(item: SavedLesson) { setLesson(item.lesson); changeScene(0); setError(""); }
   function reset() {
     setLesson(null); setSceneIndex(0); setPlaying(false); setAnswer(""); setError("");
-    window.speechSynthesis?.cancel();
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }
 
   return (
@@ -110,7 +104,6 @@ export default function App() {
         </div>
         <div className="sidebar-bottom"><div className="local-badge"><span className={connected ? "status-dot online" : "status-dot"}></span><span>{connected ? "Local engine connected" : "Local engine unavailable"}</span></div><small>Private by design · Stored on this device</small></div>
       </aside>
-
       <main className="main-area">
         <header className="topbar"><div><span className="eyebrow">LEARN AT YOUR OWN PACE</span><h1>{lesson ? lesson.title : "Aaj kya seekhna hai?"}</h1></div><div className="engine-pill">{connected ? <Wifi size={15}/> : <WifiOff size={15}/>}<span>{model}</span></div></header>
         {!lesson ? (
@@ -129,18 +122,13 @@ export default function App() {
             <div className="lesson-main">
               <div className="stage-card">
                 <div className="stage-top"><span className="live-tag"><span/> LIVE LESSON</span><span>SCENE {sceneIndex + 1} / {lesson.scenes.length}</span></div>
-                <div className="visual-stage">
-                  <div className="visual-grid"></div><div className="visual-content">
-                    <span className="scene-kicker">CONCEPT {String(sceneIndex + 1).padStart(2, "0")}</span>
-                    <h2>{scene?.title}</h2>
-                    <div className="visual-divider"></div>
-                    <ul>{scene?.bullets.map((bullet, i) => <li key={i}><span className="bullet-icon">✦</span>{bullet}</li>)}</ul>
-                    <div className="keyword-row">{scene?.key_terms.map(term => <span key={term}>{term}</span>)}</div>
-                  </div>
-                  <div className="teacher-orb"><div className="teacher-face">गुरु</div><span>AI TEACHER</span></div>
-                </div>
+                <div className="visual-stage"><div className="visual-grid"></div><div className="visual-content">
+                  <span className="scene-kicker">CONCEPT {String(sceneIndex + 1).padStart(2, "0")}</span><h2>{scene?.title}</h2><div className="visual-divider"></div>
+                  <ul>{scene?.bullets.map((bullet, i) => <li key={i}><span className="bullet-icon">✦</span>{bullet}</li>)}</ul>
+                  <div className="keyword-row">{scene?.key_terms.map(term => <span key={term}>{term}</span>)}</div>
+                </div><div className="teacher-orb"><div className="teacher-face">गुरु</div><span>AI TEACHER</span></div></div>
                 <div className="narration-box"><Volume2 size={17}/><p>{scene?.narration}</p></div>
-                <div className="player-controls"><button onClick={() => { setPlaying(false); setSceneIndex(i => Math.max(0, i - 1)); }} disabled={sceneIndex === 0}><ChevronLeft/></button><button className="play-button" onClick={togglePlay}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}{playing ? "Pause" : "Play lesson"}</button><button onClick={() => { setPlaying(false); setSceneIndex(i => Math.min(lesson.scenes.length - 1, i + 1)); }} disabled={sceneIndex === lesson.scenes.length - 1}><ChevronRight/></button><button className="restart-button" onClick={() => { setPlaying(false); setSceneIndex(0); window.speechSynthesis?.cancel(); }}><RotateCcw size={16}/></button></div>
+                <div className="player-controls"><button onClick={() => changeScene(Math.max(0, sceneIndex - 1))} disabled={sceneIndex === 0}><ChevronLeft/></button><button className="play-button" onClick={togglePlay}>{playing ? <Pause fill="currentColor"/> : <Play fill="currentColor"/>}{playing ? "Pause" : "Play lesson"}</button><button onClick={() => changeScene(Math.min(lesson.scenes.length - 1, sceneIndex + 1))} disabled={sceneIndex === lesson.scenes.length - 1}><ChevronRight/></button><button className="restart-button" onClick={() => changeScene(0)}><RotateCcw size={16}/></button></div>
                 <div className="progress-wrap"><div className="progress-track"><span style={{ width: progress + "%" }}/></div><span>{progress}% complete</span></div>
               </div>
               <div className="transcript-card"><div className="section-title"><BookOpen size={17}/> Teacher is explaining</div><p>{scene?.narration}</p></div>
@@ -148,14 +136,13 @@ export default function App() {
             <aside className="doubt-panel">
               <div className="doubt-header"><div className="doubt-icon"><MessageCircle size={18}/></div><div><h3>Ask your Guru</h3><p>Current scene ke context mein poochho</p></div></div>
               <div className="context-chip"><span className="status-dot online"></span> Context: {scene?.title}</div>
-              <div className="doubt-body">
-                <div className="guru-message"><div className="mini-avatar">गु</div><p>Namaste! Is topic mein kya doubt hai? Main ise simple Hindi aur examples ke saath samjhaunga.</p></div>
+              <div className="doubt-body"><div className="guru-message"><div className="mini-avatar">गु</div><p>Namaste! Is topic mein kya doubt hai? Main ise simple Hindi aur examples ke saath samjhaunga.</p></div>
                 {answer && <div className="answer-card"><b>Guru ka jawab</b><p>{answer}</p></div>}
               </div>
               <div className="question-box"><textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Apna doubt yahan likho..." rows={3}/><button onClick={ask} disabled={asking || !question.trim()}>{asking ? <LoaderCircle className="spin"/> : <Send size={16}/>}</button></div>
-              <p className="panel-hint">Video pause karke bhi doubt pooch sakte ho.</p>
+              <p className="panel-hint">Doubt poochte hi lesson pause ho jayega.</p>
               {error && <div className="error-message">{error}</div>}
-              <div className="scene-list"><div className="section-title">Lesson chapters</div>{lesson.scenes.map((item, i) => <button key={item.id} className={i === sceneIndex ? "scene-link current" : "scene-link"} onClick={() => { setPlaying(false); setSceneIndex(i); }}><span>{String(i + 1).padStart(2, "0")}</span>{item.title}</button>)}</div>
+              <div className="scene-list"><div className="section-title">Lesson chapters</div>{lesson.scenes.map((item, i) => <button key={item.id} className={i === sceneIndex ? "scene-link current" : "scene-link"} onClick={() => changeScene(i)}><span>{String(i + 1).padStart(2, "0")}</span>{item.title}</button>)}</div>
             </aside>
           </section>
         )}
