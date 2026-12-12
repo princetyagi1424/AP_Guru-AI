@@ -40,7 +40,7 @@ Clone the repository, then run PowerShell:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\\scripts\\start-dev.ps1
+.\scripts\start-dev.ps1
 ```
 
 ### Optional stronger local AI
