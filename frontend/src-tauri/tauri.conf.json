@@ -10,10 +10,25 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "AP Guru AI", "width": 1440, "height": 920, "minWidth": 900, "minHeight": 650, "center": true }],
+    "windows": [
+      {
+        "title": "AP Guru AI",
+        "width": 1440,
+        "height": 920,
+        "minWidth": 900,
+        "minHeight": 650,
+        "center": true
+      }
+    ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:8765 http://localhost:8765 ipc: http://ipc.localhost; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'"
+      "csp": "default-src 'self'; connect-src 'self' http://127.0.0.1:8765 http://localhost:8765 ipc: http://ipc.localhost https://huggingface.co https://*.huggingface.co https://cdn.jsdelivr.net; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:"
     }
   },
-  "bundle": { "active": true, "targets": ["nsis"], "icon": [] }
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": []
+  }
 }
