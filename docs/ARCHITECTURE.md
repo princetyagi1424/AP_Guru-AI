@@ -2,26 +2,43 @@
 
 ## Product decisions
 
-- Desktop-first Windows application.
-- Hindi-first teaching with simple Hinglish allowed in explanations.
-- Real-time teaching: scenes are rendered as the student advances; no full MP4 render.
-- Local-only persistence: browser localStorage for MVP course history; local API has no cloud dependency.
-- Local AI: Ollama on 127.0.0.1; deterministic fallback keeps the core flow usable without a model.
+- Hindi-first teaching in simple Hindi/Hinglish.
+- AI inference must run on the user's device; no hosted paid inference service.
+- Ollama is optional, not a prerequisite for web or desktop users.
+- Browser AI is the default fallback for visitors without a working Ollama service.
+- Never present copied source text or a rule-based echo as an AI-generated lesson.
+- Lesson history is stored locally in browser localStorage.
+- Narration uses the browser/WebView Speech Synthesis API when a Hindi voice exists.
 
 ## Runtime topology
 
-React/Tauri UI -> FastAPI at 127.0.0.1:8765 -> Ollama at 127.0.0.1:11434 (optional).
+### Hosted web app
 
-The frontend sends source text to the local API. The API returns a structured lesson with ordered scenes. The player renders one scene at a time, supports play/pause/next/previous, and sends the current scene/transcript to the doubt endpoint. Speech is delegated to Web Speech API in this milestone.
+Static Vite app -> Transformers.js -> ONNX Qwen2.5-0.5B-Instruct running in the visitor's browser.
+
+The app tries WebGPU and falls back to WASM/CPU. Model files are downloaded from Hugging Face on first use and cached by the browser where possible. No lesson text or doubt question is sent to an AP Guru backend for browser inference.
+
+### Local desktop development
+
+React/Tauri UI -> optional FastAPI at 127.0.0.1:8765 -> optional Ollama at 127.0.0.1:11434.
+
+If Ollama is missing, unavailable, or fails to return valid structured output, the frontend switches to browser-local AI. The FastAPI service returns HTTP 503 rather than a misleading source-reading fallback.
 
 ## Lesson contract
 
-A lesson contains id, title, language, source summary, and scenes. Each scene contains id, title, narration, visual_type, bullets, key_terms, and estimated_seconds. Scene IDs remain stable during playback and doubt context.
+A lesson contains id, title, language, source summary, and ordered scenes. Each scene contains id, title, narration, visual_type, bullets, key_terms, and estimated_seconds. Scene IDs remain stable during playback and doubt context.
+
+Browser generation groups input into bounded topics, asks the local model to explain each topic in its own words, validates the returned JSON, and creates a recap. A model failure is surfaced to the user; the app does not silently substitute the original notes.
 
 ## Privacy and security
 
+- Browser inference executes on the user's device.
+- Model artifacts are fetched from the public Hugging Face model repository on first use.
+- Study material and doubts are not sent to a paid inference API.
 - FastAPI binds only to loopback.
-- CORS is limited to localhost development origins and Tauri origins.
-- No external model provider or analytics.
-- Source text and lesson history are stored locally by the frontend.
+- CORS is limited to localhost development and Tauri origins.
 - Do not change the API host to 0.0.0.0 for public exposure.
+
+## Compatibility
+
+WebGPU is preferred where supported. WASM/CPU is the fallback, but can be slow and memory-intensive. Browser support, available RAM, storage quota, GPU drivers, and cache retention vary; universal compatibility and offline first-run use cannot be guaranteed.

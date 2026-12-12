@@ -194,7 +194,10 @@ Lesson title: {payload.title}
         except (json.JSONDecodeError, TypeError, ValueError):
             scenes = []
     if not scenes:
-        scenes = fallback_scenes(content, payload.title)
+        raise HTTPException(
+            status_code=503,
+            detail="Local Ollama could not generate a valid lesson. The frontend will switch to browser-local AI; no summary-reading fallback is used.",
+        )
     return Lesson(id=str(uuid.uuid4()), title=payload.title.strip(), language="hi", source_summary=content[:1200], scenes=scenes)
 
 
@@ -214,10 +217,8 @@ Rules: Pehle direct answer do, phir simple example do. Agar source mein answer n
     answer = await ask_ollama(prompt)
     provider = "ollama"
     if not answer:
-        answer = (
-            f"Tumhara question: {payload.question}\n\nIs scene ka main idea: {scene.narration}\n\n"
-            f"Important points: {', '.join(scene.bullets)}.\n\n"
-            "Abhi Ollama available nahi hai, isliye ye context-based offline response hai; full AI explanation ke liye configured local model start karo."
+        raise HTTPException(
+            status_code=503,
+            detail="Local Ollama could not answer this doubt. The frontend will switch to browser-local AI.",
         )
-        provider = "local fallback"
     return {"answer": answer, "related_scene_title": scene.title, "provider": provider}
