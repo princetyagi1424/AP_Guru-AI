@@ -29,19 +29,20 @@ def test_invalid_generated_scene_is_skipped():
     assert len(main.parse_generated_scenes(raw)) == 2
 
 
-def test_create_lesson_uses_fallback_when_model_unavailable(monkeypatch):
+def test_create_lesson_returns_service_unavailable_when_model_fails(monkeypatch):
     async def no_model(_prompt: str):
         return None
 
     monkeypatch.setattr(main, "ask_ollama", no_model)
     payload = main.LessonRequest(content="This is a long enough study note that contains several important facts.", title="Test")
-    lesson = asyncio.run(main.create_lesson(payload))
-    assert lesson.title == "Test"
-    assert len(lesson.scenes) >= 3
-    assert lesson.scenes[-1].visual_type == "recap"
+    try:
+        asyncio.run(main.create_lesson(payload))
+        assert False, "Expected a 503 instead of a misleading source-reading lesson"
+    except main.HTTPException as error:
+        assert error.status_code == 503
 
 
-def test_doubt_fallback_includes_student_question(monkeypatch):
+def test_doubt_returns_service_unavailable_when_model_fails(monkeypatch):
     async def no_model(_prompt: str):
         return None
 
@@ -49,6 +50,8 @@ def test_doubt_fallback_includes_student_question(monkeypatch):
     scene = main.Scene(title="Intro", narration="A process waits for a resource.", visual_type="concept", bullets=["A process waits"], key_terms=["process"])
     lesson = main.Lesson(id="1", title="OS", language="hi", source_summary="source", scenes=[scene])
     payload = main.DoubtRequest(question="Why does a process wait?", lesson=lesson, current_scene_id=scene.id)
-    result = asyncio.run(main.answer_doubt(payload))
-    assert "Why does a process wait?" in result["answer"]
-    assert result["provider"] == "local fallback"
+    try:
+        asyncio.run(main.answer_doubt(payload))
+        assert False, "Expected a 503 so the frontend can use browser-local AI"
+    except main.HTTPException as error:
+        assert error.status_code == 503
