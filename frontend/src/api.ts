@@ -46,8 +46,7 @@ export const api = {
           body: JSON.stringify({ content, title, language: "hi" })
         });
       } catch (error) {
-        if (!(error instanceof TypeError)) throw error;
-        // If the local service disappears, continue with the browser's on-device model.
+        console.warn("Local Ollama lesson generation failed; switching to browser AI.", error);
       }
     }
     return createBrowserLesson(content.trim(), title);
@@ -61,7 +60,7 @@ export const api = {
           body: JSON.stringify({ question, lesson, current_scene_id: sceneId })
         });
       } catch (error) {
-        if (!(error instanceof TypeError)) throw error;
+        console.warn("Local Ollama doubt response failed; switching to browser AI.", error);
       }
     }
     return askBrowserDoubt(question, lesson, sceneId);
