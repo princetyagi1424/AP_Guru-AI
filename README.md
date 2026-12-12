@@ -29,7 +29,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\scripts\start-dev.ps1
 ```
 
-This opens the local FastAPI service and Vite UI in separate terminals. Open the displayed local Vite URL.
+This opens the local FastAPI service and Vite UI in separate terminals. Open the displayed local Vite URL to test in a browser.
 
 ## Run the desktop shell
 
@@ -40,7 +40,7 @@ cd frontend
 npm run tauri:dev
 ```
 
-The local FastAPI service must also be running. The Tauri shell is scaffolded; automatic backend sidecar packaging is a follow-up milestone.
+Or start both the local API and Tauri desktop shell together with `scripts/start-desktop.ps1`. The local FastAPI service is still a separate process; automatic backend sidecar packaging is a follow-up milestone.
 
 ## Optional local AI model
 
