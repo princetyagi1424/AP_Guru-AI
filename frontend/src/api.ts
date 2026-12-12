@@ -1,7 +1,8 @@
 import type { DoubtResponse, Lesson } from "./types";
 import { askBrowserDoubt, createBrowserLesson } from "./browser-ai";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8765";
+const IS_LOCAL_APP = typeof window !== "undefined" && ["localhost", "127.0.0.1", "tauri.localhost"].includes(window.location.hostname);
+const API_BASE = import.meta.env.VITE_API_BASE || (IS_LOCAL_APP ? "http://127.0.0.1:8765" : "");
 const MAX_CONTENT_LENGTH = 50_000;
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -19,6 +20,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   health: () => request<{ status: string; ollama_available: boolean }>("/api/health"),
   models: async () => {
+    if (!API_BASE) {
+      return {
+        ollama_available: false,
+        model: "Browser AI · downloads on first use",
+        api_available: false,
+      };
+    }
     try {
       const data = await request<{ ollama_available: boolean; model: string }>("/api/models");
       return {
